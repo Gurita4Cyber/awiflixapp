@@ -46,6 +46,16 @@ AwiFlix untuk memasangnya langsung.
 > menampung, dan tidak bertanggung jawab atas extension maupun konten yang diakses
 > melaluinya.
 
+## 🐛 Laporan Gangguan & Permintaan Pembaruan
+
+Jika Anda menemukan link video tidak dapat diputar, episode tidak muncul, atau ingin
+merequest penambahan penyedia streaming baru:
+
+👉 [Klik di sini untuk membuat Laporan di GitHub Issues](https://github.com/Gurita4Cyber/awiflixapp/issues/new/choose)
+
+Mohon gunakan formulir yang telah disediakan agar tim pengembang dapat memproses
+perbaikan secara cepat.
+
 ## Build dari source
 
 Butuh JDK 17 dan Android SDK (platform 37, build-tools 36).
