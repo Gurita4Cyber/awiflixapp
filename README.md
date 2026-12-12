@@ -1,4 +1,4 @@
-# <img src="logo.png" width="34" align="middle" alt="Logo AwiFlix"> AwiFlix
+# <img src="logo.png" width="42" align="middle" alt="Logo AwiFlix"> AwiFlix
 
 AwiFlix adalah aplikasi pemutar media berbasis ekstensi untuk Android dan Android TV,
 dikembangkan oleh Mang Awi.
