@@ -18,8 +18,10 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -55,6 +57,7 @@ import com.lagradost.cloudstream4.viewmodels.GithubState
 import com.lagradost.cloudstream4.viewmodels.GithubUpdateDialogState
 import com.lagradost.cloudstream4.viewmodels.GithubViewModel
 import com.mihon.material.padding
+import kotlinx.coroutines.delay
 
 object MainActivityScreen : Screen {
     private var hasSearchedForUpdate: Boolean = false
@@ -90,22 +93,65 @@ object MainActivityScreen : Screen {
     @Composable
     override fun Content() {
         GithubView()
-        DisclaimerView()
+        FirstOpenPopups()
     }
 
     /**
-     * AwiFlix: popup sekali saja saat pertama kali aplikasi dibuka setelah instal,
-     * berisi keterangan bahwa aplikasi ini hanya player dan ekstensi bukan
-     * tanggung jawab Mang Awi.
+     * AwiFlix: popup sekali saja saat pertama kali aplikasi dibuka setelah instal.
+     * Tahap 1: keterangan bahwa aplikasi ini hanya player dan ekstensi bukan
+     * tanggung jawab Mang Awi. Tahap 2: ajakan donasi kopi lewat Saweria.
      */
     @Composable
-    fun DisclaimerView() {
+    fun FirstOpenPopups() {
         val context = LocalContext.current
         val prefs = remember {
             context.getSharedPreferences("awiflix_prefs", Context.MODE_PRIVATE)
         }
-        var shown by remember { mutableStateOf(prefs.getBoolean("disclaimer_shown", false)) }
-        if (shown) return
+        // 1 = disclaimer, 2 = donasi, 0 = selesai
+        var stage by remember {
+            mutableIntStateOf(
+                when {
+                    !prefs.getBoolean("disclaimer_shown", false) -> 1
+                    !prefs.getBoolean("donation_shown", false) -> 2
+                    else -> 0
+                }
+            )
+        }
+
+        if (stage == 2) {
+            AlertDialog(
+                properties = DialogProperties(usePlatformDefaultWidth = false),
+                containerColor = MaterialTheme.colorScheme.background,
+                onDismissRequest = { /* wajib pilih salah satu */ },
+                title = { Text(text = "Traktir Mang Awi Kopi ☕") },
+                text = {
+                    Text(
+                        text = "AwiFlix gratis dan dikembangkan Mang Awi di waktu luang. " +
+                            "Kalau kamu terbantu dan mau mendukung pemeliharaan serta " +
+                            "pengembangannya biar terus update, traktir Mang Awi kopi " +
+                            "lewat Saweria ya. Dukungan sekecil apa pun sangat berarti " +
+                            "dan bikin makin semangat ngembangin AwiFlix. Terima kasih banyak! 🙏"
+                    )
+                },
+                confirmButton = {
+                    WhiteButton(text = "Iya, Aku Kasih Kopi ☕", onClick = {
+                        prefs.edit().putBoolean("donation_shown", true).apply()
+                        stage = 0
+                        context.startActivity(
+                            Intent(Intent.ACTION_VIEW, Uri.parse("https://saweria.co/mangawi"))
+                        )
+                    })
+                },
+                dismissButton = {
+                    BlackButton(text = "Nanti Deh Ya", onClick = {
+                        prefs.edit().putBoolean("donation_shown", true).apply()
+                        stage = 0
+                    })
+                }
+            )
+            return
+        }
+        if (stage != 1) return
 
         AlertDialog(
             properties = DialogProperties(usePlatformDefaultWidth = false),
@@ -136,7 +182,7 @@ object MainActivityScreen : Screen {
             confirmButton = {
                 WhiteButton(text = "Saya Mengerti", onClick = {
                     prefs.edit().putBoolean("disclaimer_shown", true).apply()
-                    shown = true
+                    stage = if (prefs.getBoolean("donation_shown", false)) 0 else 2
                 })
             },
             dismissButton = {}
@@ -147,12 +193,36 @@ object MainActivityScreen : Screen {
     fun GithubView() {
         val updateViewModel = githubViewModel() ?: return
         val state by updateViewModel.state.collectAsState()
-        GithubState(state, updateViewModel::onAction)
+        val activity = LocalActivity.current
+
+        // AwiFlix: wajib update. Kalau popup update tidak ditindaklanjuti,
+        // aplikasi keluar sendiri setelah hitung mundur habis.
+        val dialog = state.dialog
+        val countingDown = dialog?.forceUpdate == true &&
+            (dialog.state is GithubUpdateDialogState.UpdateFound ||
+                dialog.state is GithubUpdateDialogState.Error)
+        var secondsLeft by remember(dialog?.state, countingDown) { mutableIntStateOf(30) }
+        LaunchedEffect(dialog?.state, countingDown) {
+            if (countingDown) {
+                while (secondsLeft > 0) {
+                    delay(1000)
+                    secondsLeft--
+                }
+                activity?.finish()
+            }
+        }
+
+        GithubState(state, secondsLeft, updateViewModel::onAction)
     }
 
     @Composable
-    fun GithubState(updaterState: GithubState, onAction: (GithubAction) -> Unit) {
+    fun GithubState(
+        updaterState: GithubState,
+        secondsLeft: Int,
+        onAction: (GithubAction) -> Unit
+    ) {
         val dialog = updaterState.dialog ?: return
+        val activity = LocalActivity.current
 
         val title: String
         val body: @Composable () -> Unit
@@ -163,14 +233,16 @@ object MainActivityScreen : Screen {
         when (val state = dialog.state) {
             is GithubUpdateDialogState.Error -> {
                 if (dialog.forceUpdate) {
-                    // AwiFlix: a failed forced update stays blocking, retry or exit.
-                    val activity = LocalActivity.current
+                    // AwiFlix: a failed forced update stays blocking; retry,
+                    // or the app exits itself when the countdown ends.
                     cancelable = false
                     title = "Update Gagal"
                     body = {
                         Text(
                             text = "Gagal mengunduh update. Periksa koneksi internet kamu, " +
-                                "lalu coba lagi. Versi ini tidak bisa digunakan sebelum update."
+                                "lalu coba lagi. Versi ini tidak bisa digunakan sebelum update.\n\n" +
+                                "Aplikasi akan keluar otomatis dalam $secondsLeft detik " +
+                                "jika tidak update."
                         )
                     }
                     confirmButton = {
@@ -178,11 +250,7 @@ object MainActivityScreen : Screen {
                             onAction(SearchForUpdate)
                         })
                     }
-                    dismissButton = {
-                        BlackButton(text = "Keluar", onClick = {
-                            activity?.finish()
-                        })
-                    }
+                    dismissButton = {}
                 } else {
                     // Only show error if it is initialized by the user
                     if (!dialog.isFromUser) return
@@ -243,9 +311,8 @@ object MainActivityScreen : Screen {
             }
 
             is GithubUpdateDialogState.UpdateFound -> {
-                // AwiFlix: force update. The old version cannot be used anymore,
-                // the user must update from Mang Awi's GitHub or exit the app.
-                val activity = LocalActivity.current
+                // AwiFlix: force update. The old version cannot be used anymore;
+                // update from Mang Awi's GitHub or the app exits itself.
                 val context = LocalContext.current
                 cancelable = false
                 title = "Wajib Update ke Versi Terbaru"
@@ -255,7 +322,9 @@ object MainActivityScreen : Screen {
                             text = "Versi baru AwiFlix (${state.file.tagName}) sudah tersedia " +
                                 "di GitHub Mang Awi. Versi yang kamu pakai " +
                                 "(${BuildConfig.VERSION_NAME}) sudah tidak bisa digunakan lagi. " +
-                                "Update sekarang untuk melanjutkan."
+                                "Update sekarang untuk melanjutkan.\n\n" +
+                                "Aplikasi akan keluar otomatis dalam $secondsLeft detik " +
+                                "jika tidak update."
                         )
                         Spacer(modifier = Modifier.height(MaterialTheme.padding.medium))
                         Text(
@@ -277,9 +346,6 @@ object MainActivityScreen : Screen {
                                 Uri.parse("https://github.com/$APK_USERNAME/$APK_REPOSITORY/releases/latest")
                             )
                         )
-                    })
-                    BlackButton(text = "Keluar", onClick = {
-                        activity?.finish()
                     })
                 }
             }
@@ -353,7 +419,10 @@ object MainActivityScreen : Screen {
             properties = DialogProperties(usePlatformDefaultWidth = false),
             containerColor = MaterialTheme.colorScheme.background,
             onDismissRequest = {
-                if (cancelable) {
+                if (dialog.forceUpdate) {
+                    // AwiFlix: menutup popup wajib update = keluar aplikasi.
+                    activity?.finish()
+                } else if (cancelable) {
                     onAction(Dismiss)
                 }
             },
