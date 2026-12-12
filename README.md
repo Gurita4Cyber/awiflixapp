@@ -10,10 +10,10 @@ dikembangkan oleh Mang Awi.
 
 ## Download
 
-APK siap install: **AwiFlix-v1.1.0.apk** (di root repo ini / halaman Releases).
+APK siap install: **AwiFlix-v1.2.0.apk** (di root repo ini / halaman Releases).
 
 - Package: `id.mangawi.awiflix`
-- Versi: 1.1.0
+- Versi: 1.2.0
 - Min. Android: 6.0 (API 23)
 - Universal: arm64-v8a, armeabi-v7a, x86, x86_64
 

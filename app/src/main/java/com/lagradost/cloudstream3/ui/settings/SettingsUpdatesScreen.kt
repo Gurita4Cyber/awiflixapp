@@ -111,13 +111,6 @@ object SettingsUpdatesScreen : SearchableSettings {
                             stringArrayResource(R.array.apk_installer_pref)
                         ).toMap(),
                         preference = settings.updates.apkInstaller
-                    ),
-
-                    Preference.PreferenceItem.SwitchPreference(
-                        title = stringResource(R.string.updates_settings),
-                        subtitle = stringResource(R.string.updates_settings_des),
-                        icon = painterResource(R.drawable.notifications_active_24px),
-                        preference = settings.updates.showAppUpdates
                     )
                 )
             ),

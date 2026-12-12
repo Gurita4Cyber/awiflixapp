@@ -37,6 +37,8 @@ data class GithubDialog(
     val isPrerelease: Boolean,
     val isFromUser: Boolean,
     val state: GithubUpdateDialogState,
+    /** AwiFlix: true once a newer version is found; the dialog then blocks the app until updated. */
+    val forceUpdate: Boolean = false,
 )
 
 /** GitHub file update package */
@@ -61,6 +63,8 @@ sealed class GithubAction {
     object AutoSearchForUpdate : GithubAction()
     object SearchForUpdate : GithubAction()
     object Dismiss : GithubAction()
+    /** AwiFlix: cancel the download but return to the blocking update dialog. */
+    object CancelDownload : GithubAction()
     data class SkipThisUpdate(val file: GithubFile) : GithubAction()
     data class Update(val file: GithubFile) : GithubAction()
     data class SkipUpdate(val file: GithubFile) : GithubAction()
@@ -166,6 +170,9 @@ class GithubViewModel(
     ActionHandler<GithubAction> {
     private val updateDispatcher = SingleActiveQuery(Dispatchers.IO)
 
+    /** AwiFlix: last update found, used to restore the blocking dialog. */
+    private var lastUpdateFile: GithubFile? = null
+
     override fun onAction(action: GithubAction) {
         when (action) {
             GithubAction.SearchForUpdate -> {
@@ -186,9 +193,35 @@ class GithubViewModel(
             }
 
             GithubAction.AutoSearchForUpdate -> {
-                if (!isDebug && settings.updates.showAppUpdates.get()) {
+                // AwiFlix: update check is mandatory (force update), it cannot be disabled in settings.
+                if (!isDebug) {
                     ioSafe {
                         searchForUpdate(prerelease = isPrerelease, fromUser = false)
+                    }
+                }
+            }
+
+            GithubAction.CancelDownload -> {
+                viewModelScope.launch {
+                    updateDispatcher.cancel()
+                    val file = lastUpdateFile
+                    updateState {
+                        copy(
+                            dialog = if (file != null) {
+                                GithubDialog(
+                                    isPrerelease = isPrerelease,
+                                    isFromUser = false,
+                                    state = GithubUpdateDialogState.UpdateFound(
+                                        file = file,
+                                        newSha = null,
+                                        oldSha = null
+                                    ),
+                                    forceUpdate = true
+                                )
+                            } else {
+                                null
+                            }
+                        )
                     }
                 }
             }
@@ -198,8 +231,9 @@ class GithubViewModel(
             }
 
             is GithubAction.Update -> {
+                lastUpdateFile = action.file
                 ioSafe {
-                    installUpdate(action.file.downloadUrl, action.file.digest)
+                    installUpdate(action.file)
                 }
             }
         }
@@ -223,11 +257,11 @@ class GithubViewModel(
         }
     }
 
-    private suspend fun installUpdate(url: String, digestPair: String?) = dispatchUpdate {
+    private suspend fun installUpdate(file: GithubFile) = dispatchUpdate {
         updater.update(
             settings = settings,
-            url = url,
-            digest = DigestPair.parse(digestPair),
+            url = file.downloadUrl,
+            digest = DigestPair.parse(file.digest),
         ) { progress, total ->
             updateState {
                 copy(
@@ -240,9 +274,21 @@ class GithubViewModel(
                 )
             }
         }
+        // AwiFlix: force update. If the installer was cancelled the old version
+        // must stay blocked, so restore the update dialog instead of dismissing.
+        // (If the install succeeded this process is replaced anyway.)
         updateState {
             copy(
-                dialog = null
+                dialog = GithubDialog(
+                    isPrerelease = isPrerelease,
+                    isFromUser = false,
+                    state = GithubUpdateDialogState.UpdateFound(
+                        file = file,
+                        newSha = null,
+                        oldSha = null
+                    ),
+                    forceUpdate = true
+                )
             )
         }
     }
@@ -272,7 +318,9 @@ class GithubViewModel(
         val baseDialog = GithubDialog(
             isPrerelease = prerelease,
             isFromUser = fromUser,
-            state = GithubUpdateDialogState.Loading
+            state = GithubUpdateDialogState.Loading,
+            // AwiFlix: keep blocking while retrying after a failed forced update.
+            forceUpdate = state.value.dialog?.forceUpdate == true
         )
 
         updateState {
@@ -318,14 +366,8 @@ class GithubViewModel(
             return@dispatchUpdate
         }
 
-        // If this was automated, and we have pressed "skip this update" then check the node-id
-        if (!fromUser && release.nodeId == settings.updates.skipUpdate.get()) {
-            updateState {
-                copy(dialog = baseDialog.copy(state = GithubUpdateDialogState.NoUpdateFound))
-            }
-            return@dispatchUpdate
-        }
-
+        // AwiFlix: force update, there is no "skip this update" anymore.
+        lastUpdateFile = release
         updateState {
             copy(
                 dialog = baseDialog.copy(
@@ -333,7 +375,8 @@ class GithubViewModel(
                         file = release,
                         newSha = newSha,
                         oldSha = oldSha
-                    )
+                    ),
+                    forceUpdate = true
                 )
             )
         }
