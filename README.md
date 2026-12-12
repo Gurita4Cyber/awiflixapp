@@ -31,3 +31,12 @@ Build rilis ditandatangani memakai `keystore.properties` di folder di atas root 
 ## Lisensi
 
 Kode sumber dilisensikan di bawah **GNU General Public License v3.0** — lihat file `LICENSE`.
+
+## ☕ Dukung Pemeliharaan & Pengembangan (Donasi)
+
+AwiFlix dikembangkan dan dirawat oleh Mang Awi di waktu luang. Kalau aplikasi ini
+bermanfaat buat kamu dan mau mendukung pemeliharaan serta pengembangannya biar terus
+update, kamu bisa traktir Mang Awi kopi lewat Saweria. Dukungan sekecil apa pun sangat
+berarti dan bikin makin semangat ngembangin AwiFlix. Terima kasih banyak! 🙏
+
+[![Saweria - Dukung Kopi](https://img.shields.io/badge/SAWERIA-%E2%98%95%20DUKUNG%20KOPI-FFA726?style=for-the-badge&labelColor=555555)](https://saweria.co/mangawi)
