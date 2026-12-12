@@ -17,7 +17,7 @@ berarti dan bikin makin semangat ngembangin AwiFlix. Terima kasih banyak! 🙏
 
 [![Saweria - Dukung Kopi](https://img.shields.io/badge/SAWERIA-%E2%98%95%20DUKUNG%20KOPI-FFA726?style=for-the-badge&labelColor=555555)](https://saweria.co/mangawi)
 
-## Download
+## ⬇️ Download
 
 APK siap install: **AwiFlix-v1.2.0.apk** (di halaman [Releases](https://github.com/Gurita4Cyber/awiflixapp/releases/latest)).
 
@@ -56,7 +56,7 @@ merequest penambahan penyedia streaming baru:
 Mohon gunakan formulir yang telah disediakan agar tim pengembang dapat memproses
 perbaikan secara cepat.
 
-## Build dari source
+## 🛠️ Build dari source
 
 Butuh JDK 17 dan Android SDK (platform 37, build-tools 36).
 
@@ -67,6 +67,6 @@ Butuh JDK 17 dan Android SDK (platform 37, build-tools 36).
 Build rilis ditandatangani memakai `keystore.properties` di folder di atas root proyek
 (lihat `app/build.gradle.kts`). File keystore tidak disertakan di repo ini.
 
-## Lisensi
+## 📄 Lisensi
 
 Kode sumber dilisensikan di bawah **GNU General Public License v3.0** — lihat file `LICENSE`.
