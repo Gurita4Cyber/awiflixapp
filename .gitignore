@@ -31,7 +31,7 @@ captures/
 .externalNativeBuild/
 .cxx/
 *.apk
-!AwiFlix-v1.0.apk
+!AwiFlix-*.apk
 output.json
 
 # IntelliJ
@@ -227,6 +227,3 @@ fabric.properties
 !/gradle/wrapper/gradle-wrapper.jar
 
 # End of https://www.toptal.com/developers/gitignore/api/kotlin,java,android,androidstudio,visualstudiocode
-
-# Exclude GitHub Actions workflows (avoids OAuth workflow scope restriction)
-.github/workflows/

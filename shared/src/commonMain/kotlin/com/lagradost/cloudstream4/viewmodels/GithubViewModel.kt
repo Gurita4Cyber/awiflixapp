@@ -247,6 +247,24 @@ class GithubViewModel(
         }
     }
 
+    private fun parseVersionParts(value: String): List<Int>? {
+        val match = Regex("""(\d+)\.(\d+)(?:\.(\d+))?""").find(value) ?: return null
+        return listOf(
+            match.groupValues[1].toInt(),
+            match.groupValues[2].toInt(),
+            match.groupValues[3].toIntOrNull() ?: 0,
+        )
+    }
+
+    private fun isNewerVersion(remoteTag: String, localVersion: String): Boolean {
+        val remote = parseVersionParts(remoteTag) ?: return false
+        val local = parseVersionParts(localVersion) ?: return false
+        for (i in remote.indices) {
+            if (remote[i] != local[i]) return remote[i] > local[i]
+        }
+        return false
+    }
+
     private suspend fun searchForUpdate(
         prerelease: Boolean,
         fromUser: Boolean,
@@ -290,8 +308,10 @@ class GithubViewModel(
             contentType = remoteContentType
         )
 
-        // If on stable, only check that the display name matches
-        if (!prerelease && release.displayName == versionName) {
+        // AwiFlix: bandingkan versi numerik tag rilis vs versi terpasang.
+        // Hanya tawarkan update kalau versi di GitHub memang lebih baru,
+        // supaya tidak muncul prompt update palsu/downgrade.
+        if (!prerelease && !isNewerVersion(release.tagName, versionName)) {
             updateState {
                 copy(dialog = baseDialog.copy(state = GithubUpdateDialogState.NoUpdateFound))
             }

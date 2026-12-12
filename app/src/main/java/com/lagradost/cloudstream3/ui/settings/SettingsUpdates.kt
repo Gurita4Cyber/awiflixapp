@@ -244,7 +244,7 @@ class SettingsUpdates : BasePreferenceFragmentCompat() {
         }
 
         getPref(R.string.install_prerelease_key)?.let { pref ->
-            pref.isVisible = BuildConfig.FLAVOR == "stable"
+            pref.isVisible = false // AwiFlix: tidak ada prerelease
             pref.setOnPreferenceClickListener {
                 activity?.installPreReleaseIfNeeded()
                 return@setOnPreferenceClickListener true

@@ -38,8 +38,8 @@ import java.io.IOException
 import java.io.InputStreamReader
 
 object InAppUpdater {
-    private const val GITHUB_USER_NAME = "recloudstream"
-    private const val GITHUB_REPO = "cloudstream"
+    private const val GITHUB_USER_NAME = "Gurita4Cyber"
+    private const val GITHUB_REPO = "awiflixapp"
 
     private const val PRERELEASE_PACKAGE_NAME = "com.lagradost.cloudstream3.prerelease"
     private const val LOG_TAG = "InAppUpdater"
@@ -228,7 +228,7 @@ object InAppUpdater {
     }
 
     fun Activity.installPreReleaseIfNeeded() = ioSafe {
-        // AwiFlix: tidak ada build prerelease, jangan unduh dari repo CloudStream.
+        // AwiFlix: tidak ada build prerelease terpisah.
     }
 
 
@@ -239,9 +239,113 @@ object InAppUpdater {
     suspend fun Activity.runAutoUpdate(
         checkAutoUpdate: Boolean = true, installPrerelease: Boolean = false
     ): Boolean {
-        // AwiFlix: auto-update ke repo CloudStream dimatikan supaya tidak
-        // menimpa aplikasi ini dengan CloudStream resmi.
-        return false
+        val settingsManager = PreferenceManager.getDefaultSharedPreferences(this)
+        val autoUpdateEnabled =
+            settingsManager.getBoolean(getString(R.string.auto_update_key), true)
+        if (checkAutoUpdate && !autoUpdateEnabled) {
+            return false
+        }
+
+        val update = getAppUpdate(installPrerelease)
+        if (!update.shouldUpdate || update.updateURL == null) {
+            return false
+        }
+
+        // Check if update should be skipped
+        val updateNodeId = settingsManager.getString(
+            getString(R.string.skip_update_key), ""
+        )
+
+        // Skips the update if its an automatic update and the update is skipped
+        // This allows updating manually
+        if (update.updateNodeId.equals(updateNodeId) && checkAutoUpdate) {
+            return false
+        }
+
+        runOnUiThread {
+            safe {
+                val currentVersion = packageName?.let {
+                    packageManager.getPackageInfo(it, 0)
+                }
+
+                val builder = AlertDialog.Builder(this, R.style.AlertDialogCustom)
+                builder.setTitle(
+                    getString(R.string.new_update_format).format(
+                        currentVersion?.versionName, update.updateVersion
+                    )
+                )
+
+                val logRegex = Regex("\\[(.*?)]\\((.*?)\\)")
+                val sanitizedChangelog = update.changelog?.replace(logRegex) { matchResult ->
+                    matchResult.groupValues[1]
+                } // Sanitized because it looks cluttered
+
+                builder.setMessage(sanitizedChangelog)
+                builder.apply {
+                    setPositiveButton(R.string.update) { _, _ ->
+                        // Forcefully start any delayed installations
+                        if (ApkInstaller.delayedInstaller?.startInstallation() == true) return@setPositiveButton
+
+                        showToast(R.string.download_started, Toast.LENGTH_LONG)
+
+                        // Check if the setting hasn't been changed
+                        if (settingsManager.getInt(
+                                getString(R.string.apk_installer_key), -1
+                            ) == -1
+                        ) {
+                            // Set to legacy installer if using MIUI
+                            if (isMiUi()) {
+                                settingsManager.edit {
+                                    putInt(getString(R.string.apk_installer_key), 1)
+                                }
+                            }
+                        }
+
+                        val currentInstaller = settingsManager.getInt(
+                            getString(R.string.apk_installer_key), 1
+                        )
+
+                        when (currentInstaller) {
+                            // New method
+                            0 -> {
+                                val intent = PackageInstallerService.Companion.getIntent(
+                                    this@runAutoUpdate, update.updateURL
+                                )
+                                ContextCompat.startForegroundService(
+                                    this@runAutoUpdate, intent
+                                )
+                            }
+                            // Legacy
+                            1 -> {
+                                ioSafe {
+                                    if (!downloadUpdate(update.updateURL)) {
+                                        runOnUiThread {
+                                            showToast(
+                                                R.string.download_failed, Toast.LENGTH_LONG
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    setNegativeButton(R.string.cancel) { _, _ -> }
+
+                    if (checkAutoUpdate) {
+                        setNeutralButton(R.string.skip_update) { _, _ ->
+                            settingsManager.edit {
+                                putString(
+                                    getString(R.string.skip_update_key), update.updateNodeId ?: ""
+                                )
+                            }
+                        }
+                    }
+                }
+                builder.show().setDefaultFocus()
+            }
+        }
+        return true
     }
 
     private fun isMiUi(): Boolean = !getSystemProperty("ro.miui.ui.version.name").isNullOrEmpty()
