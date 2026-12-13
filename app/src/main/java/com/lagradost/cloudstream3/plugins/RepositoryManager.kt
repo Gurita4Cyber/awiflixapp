@@ -1,6 +1,11 @@
 package com.lagradost.cloudstream3.plugins
 
+import android.content.ContentValues
 import android.content.Context
+import android.net.Uri
+import android.os.Build
+import android.os.Environment
+import android.provider.MediaStore
 import androidx.annotation.WorkerThread
 import com.fasterxml.jackson.annotation.JsonProperty
 import com.lagradost.cloudstream3.CloudStreamApp.Companion.context
@@ -16,6 +21,8 @@ import com.lagradost.cloudstream3.plugins.PluginManager.getPluginSanitizedFileNa
 import com.lagradost.cloudstream3.plugins.PluginManager.unloadPlugin
 import com.lagradost.cloudstream3.ui.settings.extensions.REPOSITORIES_KEY
 import com.lagradost.cloudstream3.ui.settings.extensions.RepositoryData
+import com.lagradost.cloudstream3.utils.AppUtils.parseJson
+import com.lagradost.cloudstream3.utils.AppUtils.toJson
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.SerialName
@@ -257,6 +264,7 @@ object RepositoryManager {
                 currentRepos[index] = repository
             }
             setKey(REPOSITORIES_KEY, currentRepos)
+            backupRepositories(currentRepos)
         }
     }
 
@@ -271,6 +279,7 @@ object RepositoryManager {
             // No duplicates
             val newRepos = currentRepos.filter { it.url != repository.url }
             setKey(REPOSITORIES_KEY, newRepos)
+            backupRepositories(newRepos.toTypedArray())
         }
 
         val file = File(
@@ -288,5 +297,87 @@ object RepositoryManager {
         }
 
         PluginManager.deleteRepositoryData(file.absolutePath)
+    }
+
+    /**
+     * AwiFlix: repositori yang dimasukkan user tidak boleh hilang saat update APK.
+     * Selain tersimpan di SharedPreferences (yang memang awet saat update menimpa),
+     * daftar repositori juga dibackup otomatis ke folder Download/AwiFlix di
+     * penyimpanan publik, jadi tetap bisa dipulihkan walau aplikasi di-uninstall
+     * lalu diinstall lagi atau datanya dibersihkan.
+     */
+    private const val BACKUP_FILE_NAME = "awiflix-repositori-backup.json"
+    private const val BACKUP_FOLDER = "AwiFlix"
+
+    private fun backupFileUri(context: Context, create: Boolean): Uri? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return null
+        val resolver = context.contentResolver
+        val collection = MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+        val relativePath = Environment.DIRECTORY_DOWNLOADS + "/" + BACKUP_FOLDER
+        resolver.query(
+            collection,
+            arrayOf(MediaStore.Downloads._ID),
+            "${MediaStore.Downloads.DISPLAY_NAME} = ? AND ${MediaStore.Downloads.RELATIVE_PATH} = ?",
+            arrayOf(BACKUP_FILE_NAME, "$relativePath/"),
+            null
+        )?.use { cursor ->
+            if (cursor.moveToFirst()) {
+                val id = cursor.getLong(0)
+                return Uri.withAppendedPath(collection, id.toString())
+            }
+        }
+        if (!create) return null
+        val values = ContentValues().apply {
+            put(MediaStore.Downloads.DISPLAY_NAME, BACKUP_FILE_NAME)
+            put(MediaStore.Downloads.MIME_TYPE, "application/json")
+            put(MediaStore.Downloads.RELATIVE_PATH, relativePath)
+        }
+        return resolver.insert(collection, values)
+    }
+
+    fun backupRepositories(repositories: Array<RepositoryData> = getRepositories()) {
+        val ctx = context ?: return
+        safe {
+            val json = repositories.toList().toJson()
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                val uri = backupFileUri(ctx, create = true) ?: return@safe
+                ctx.contentResolver.openOutputStream(uri, "wt")?.use { output ->
+                    output.write(json.toByteArray())
+                }
+            } else {
+                val dir = ctx.getExternalFilesDir(null) ?: return@safe
+                File(dir, BACKUP_FILE_NAME).writeText(json)
+            }
+        }
+    }
+
+    /**
+     * Dipanggil saat aplikasi dibuka: kalau daftar repositori kosong tapi file
+     * backup ada, pulihkan dari backup. Kalau repositori sudah ada, segarkan
+     * backup-nya supaya selalu mutakhir.
+     */
+    fun restoreRepositoriesIfEmpty() {
+        val current = getRepositories()
+        if (current.isNotEmpty()) {
+            backupRepositories(current)
+            return
+        }
+        val ctx = context ?: return
+        safe {
+            val json = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                val uri = backupFileUri(ctx, create = false) ?: return@safe
+                ctx.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+            } else {
+                val dir = ctx.getExternalFilesDir(null) ?: return@safe
+                val file = File(dir, BACKUP_FILE_NAME)
+                if (file.exists()) file.readText() else null
+            } ?: return@safe
+            val restored = parseJson<List<RepositoryData>>(json)
+                .filter { it.url.isNotBlank() }
+                .distinctBy { it.url }
+            if (restored.isNotEmpty()) {
+                setKey(REPOSITORIES_KEY, restored.toTypedArray())
+            }
+        }
     }
 }

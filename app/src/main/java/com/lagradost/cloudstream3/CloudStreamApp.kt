@@ -84,6 +84,10 @@ class CloudStreamApp : Application(), SingletonImageLoader.Factory {
         }
 
         AppDebug.isDebug = BuildConfig.DEBUG
+
+        // AwiFlix: pulihkan repositori user dari backup kalau daftarnya kosong
+        // (mis. setelah uninstall/install ulang), dan segarkan backup kalau ada.
+        com.lagradost.cloudstream3.plugins.RepositoryManager.restoreRepositoriesIfEmpty()
     }
 
     override fun attachBaseContext(base: Context?) {

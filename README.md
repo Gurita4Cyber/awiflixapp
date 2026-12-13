@@ -19,10 +19,10 @@ berarti dan bikin makin semangat ngembangin AwiFlix. Terima kasih banyak! 🙏
 
 ## ⬇️ Download
 
-APK siap install: **AwiFlix-v1.5.0.apk** (di halaman [Releases](https://github.com/Gurita4Cyber/awiflixapp/releases/latest)).
+APK siap install: **AwiFlix-v1.6.0.apk** (di halaman [Releases](https://github.com/Gurita4Cyber/awiflixapp/releases/latest)).
 
 - Package: `id.mangawi.awiflix`
-- Versi: 1.5.0
+- Versi: 1.6.0
 - Min. Android: 6.0 (API 23)
 - Universal: arm64-v8a, armeabi-v7a, x86, x86_64
 
