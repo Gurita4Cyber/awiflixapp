@@ -288,6 +288,17 @@ object SettingsFragmentScreen : Screen {
                             screens.forEach { settingsTab ->
                                 SettingsTab(settingsTab)
                             }
+                            // AwiFlix: support developer Mang Awi lewat Saweria
+                            TextPreferenceWidget(
+                                title = "Support Developer Mang Awi ☕",
+                                icon = painterResource(R.drawable.volunteer_activism_24px),
+                                subtitle = "Traktir kopi lewat Saweria buat dukung pengembangan AwiFlix",
+                                onPreferenceClick = {
+                                    com.lagradost.cloudstream3.CloudStreamApp.openBrowser(
+                                        "https://saweria.co/mangawi"
+                                    )
+                                }
+                            )
                             BuildStamp()
                         }
                     })

@@ -120,8 +120,8 @@ android {
         applicationId = "id.mangawi.awiflix"
         minSdk = libs.versions.minSdk.get().toInt()
         targetSdk = libs.versions.targetSdk.get().toInt()
-        versionCode = 6
-        versionName = "1.4.1"
+        versionCode = 7
+        versionName = "1.5.0"
 
         manifestPlaceholders["target_sdk_version"] = libs.versions.targetSdk.get()
 
