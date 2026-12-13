@@ -3,7 +3,10 @@ package com.lagradost.cloudstream3.ui.settings.extensions
 import android.annotation.SuppressLint
 import android.text.format.Formatter.formatShortFileSize
 import android.util.Log
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.Animatable
@@ -103,6 +106,9 @@ import com.lagradost.cloudstream3.PROVIDER_STATUS_DOWN
 import com.lagradost.cloudstream3.R
 import com.lagradost.cloudstream3.TvType
 import com.lagradost.cloudstream3.plugins.PluginManager
+import com.lagradost.cloudstream3.plugins.RepositoryManager
+import com.lagradost.cloudstream3.utils.AppUtils.parseJson
+import com.lagradost.cloudstream3.utils.AppUtils.toJson
 import com.lagradost.cloudstream3.ui.settings.SettingsFragmentScreen
 import com.lagradost.cloudstream3.ui.settings.SettingsProvidersScreen.toStringRes
 import com.lagradost.cloudstream3.ui.settings.extensions.RepoAdapter.Companion.SHAREABLE_REPO_SEPARATOR
@@ -331,6 +337,68 @@ object ExtensionsScreen : Screen {
     fun TopActionRow(state: ExtensionsState, onAction: (ExtensionsAction) -> Unit) {
         val scope = rememberCoroutineScope()
         val clipboard = LocalClipboard.current
+        val context = LocalContext.current
+
+        // AwiFlix: export/import repositori agar bisa dibackup dan
+        // dipulihkan lagi kalau repositori hilang.
+        val exportRepositoriesLauncher = rememberLauncherForActivityResult(
+            ActivityResultContracts.CreateDocument("application/json")
+        ) { uri ->
+            if (uri != null) {
+                scope.launch {
+                    try {
+                        val repositories = RepositoryManager.getRepositories().toList()
+                        context.contentResolver.openOutputStream(uri)?.use { output ->
+                            output.write(repositories.toJson().toByteArray())
+                        }
+                        Toast.makeText(
+                            context,
+                            "Berhasil export ${repositories.size} repositori",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    } catch (e: Exception) {
+                        Toast.makeText(
+                            context,
+                            "Gagal export repositori: ${e.message}",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                }
+            }
+        }
+        val importRepositoriesLauncher = rememberLauncherForActivityResult(
+            ActivityResultContracts.OpenDocument()
+        ) { uri ->
+            if (uri != null) {
+                scope.launch {
+                    try {
+                        val text = context.contentResolver.openInputStream(uri)
+                            ?.bufferedReader()?.use { it.readText() } ?: ""
+                        val repositories = try {
+                            parseJson<List<RepositoryData>>(text)
+                        } catch (_: Exception) {
+                            // Cadangan: file teks berisi satu URL per baris
+                            text.lines().map { it.trim() }
+                                .filter { it.startsWith("http") }
+                                .map { RepositoryData(name = it, url = it) }
+                        }
+                        repositories.forEach { RepositoryManager.addRepository(it) }
+                        onAction(Init)
+                        Toast.makeText(
+                            context,
+                            "Berhasil import ${repositories.size} repositori",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    } catch (e: Exception) {
+                        Toast.makeText(
+                            context,
+                            "Gagal import repositori: ${e.message}",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                }
+            }
+        }
 
         var extraDialog by remember { mutableStateOf(false) }
         if (!state.searchPlugins) {
@@ -371,6 +439,20 @@ object ExtensionsScreen : Screen {
                     openRepositoryDialog(clipboard = clipboard, onAction = onAction)
                     extraDialog = false
                 }
+            })
+            DropdownMenuItem(text = {
+                Text(text = "Export Repositori")
+            }, onClick = {
+                extraDialog = false
+                exportRepositoriesLauncher.launch("awiflix-repositori.json")
+            })
+            DropdownMenuItem(text = {
+                Text(text = "Import Repositori")
+            }, onClick = {
+                extraDialog = false
+                importRepositoriesLauncher.launch(
+                    arrayOf("application/json", "text/plain", "*/*")
+                )
             })
             DropdownMenuItem(text = {
                 Text(text = stringResource(R.string.category_provider_test))
