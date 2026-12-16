@@ -237,7 +237,12 @@ class PluginsViewModel : ViewModel() {
     }
 
     private suspend fun updatePluginListPrivate(context: Context, repositories: List<RepositoryData>) {
-        val isAdult = PreferenceManager.getDefaultSharedPreferences(context)
+        // AwiFlix: samakan dengan ExtensionsViewModel2 — toggle NSFW juga
+        // membuka plugin NSFW, bukan hanya Preferensi media.
+        val prefs = PreferenceManager.getDefaultSharedPreferences(context)
+        val isAdult = prefs.getBoolean(
+            context.getString(R.string.enable_nsfw_on_providers_key), false
+        ) || prefs
             .getStringSet(context.getString(R.string.prefer_media_type_key), emptySet())
             ?.contains(TvType.NSFW.ordinal.toString()) == true
 

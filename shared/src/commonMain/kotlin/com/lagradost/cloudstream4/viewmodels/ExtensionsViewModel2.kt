@@ -707,8 +707,14 @@ class ExtensionsViewModel2(
              * Moreover, we only filter remove plugins, as you should always have access to "local"
              * plugins
              * */
+            // AwiFlix: toggle "Aktifkan NSFW" adalah penentu utama tampilnya
+            // plugin NSFW. Sebelumnya hanya Preferensi media yang dibaca, jadi
+            // repository NSFW tetap kosong walau toggle sudah ON (tipe NSFW
+            // tidak terpilih di Preferensi media secara default).
             val includeNSFW =
-                settings.provider.preferredMedia.get().contains(TvType.NSFW.ordinal.toString())
+                settings.provider.enableNsfwOnProviders.get() ||
+                    settings.provider.preferredMedia.get()
+                        .contains(TvType.NSFW.ordinal.toString())
             val filteredPluginsFetched = if (includeNSFW) {
                 pluginsFetched
             } else {

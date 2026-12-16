@@ -141,14 +141,17 @@ object MainActivityScreen : Screen {
                 title = { Text(text = "Apa yang baru di v$currentVersion") },
                 text = {
                     Text(
-                        text = "1. Tombol Download Semua sekarang tampil di layar " +
-                            "repository, tepat di bawah chip kategori. Sekali tekan, " +
-                            "semua ekstensi yang belum terunduh langsung diunduh " +
-                            "sekaligus, lengkap dengan keterangan progresnya.\n\n" +
-                            "2. Perbaikan dari versi sebelumnya tetap berlaku: aplikasi " +
-                            "tidak balik ke setup awal saat ganti jaringan/VPN, beranda " +
-                            "kosong ada keterangan pasang repository, dan pilihan Acak " +
-                            "menampilkan konten dari repository acak."
+                        text = "1. Repository NSFW sekarang tampil saat NSFW " +
+                            "diaktifkan. Kalau toggle \"Aktifkan NSFW pada ekstensi " +
+                            "yang didukung\" di Pengaturan > Umum sudah menyala, " +
+                            "ekstensi NSFW di repository mana pun langsung muncul " +
+                            "di daftar, lengkap dengan chip kategorinya. Sebelumnya " +
+                            "repository NSFW tampil kosong walau toggle sudah menyala.\n\n" +
+                            "2. Perbaikan dari versi sebelumnya tetap berlaku: tombol " +
+                            "Download Semua di layar repository, aplikasi tidak balik " +
+                            "ke setup awal saat ganti jaringan/VPN, beranda kosong ada " +
+                            "keterangan pasang repository, dan pilihan Acak menampilkan " +
+                            "konten dari repository acak."
                     )
                 },
                 confirmButton = {
