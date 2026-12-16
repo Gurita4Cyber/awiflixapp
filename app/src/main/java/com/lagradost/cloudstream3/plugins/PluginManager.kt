@@ -25,7 +25,7 @@ import com.lagradost.cloudstream3.AllLanguagesName
 import com.lagradost.cloudstream3.AutoDownloadMode
 import com.lagradost.cloudstream3.CloudStreamApp.Companion.getKey
 import com.lagradost.cloudstream3.CloudStreamApp.Companion.removeKey
-import com.lagradost.cloudstream3.CloudStreamApp.Companion.setKey
+import com.lagradost.cloudstream3.CloudStreamApp.Companion.setKeyCommit
 import com.lagradost.cloudstream3.CommonActivity.showToast
 import com.lagradost.cloudstream3.InternalAPI
 import com.lagradost.cloudstream3.MainAPI
@@ -127,10 +127,10 @@ object PluginManager {
             if (data.isOnline) {
                 val plugins = getPluginsOnline()
                 val newPlugins = plugins.filter { it.filePath != data.filePath } + data
-                setKey(PLUGINS_KEY, newPlugins)
+                setKeyCommit(PLUGINS_KEY, newPlugins)
             } else {
                 val plugins = getPluginsLocal()
-                setKey(PLUGINS_KEY_LOCAL, plugins.filter { it.filePath != data.filePath } + data)
+                setKeyCommit(PLUGINS_KEY_LOCAL, plugins.filter { it.filePath != data.filePath } + data)
             }
         }
     }
@@ -140,10 +140,10 @@ object PluginManager {
         lock.withLock {
             if (data.isOnline) {
                 val plugins = getPluginsOnline().filter { it.url != data.url }
-                setKey(PLUGINS_KEY, plugins)
+                setKeyCommit(PLUGINS_KEY, plugins)
             } else {
                 val plugins = getPluginsLocal().filter { it.filePath != data.filePath }
-                setKey(PLUGINS_KEY_LOCAL, plugins)
+                setKeyCommit(PLUGINS_KEY_LOCAL, plugins)
             }
         }
     }
@@ -157,7 +157,7 @@ object PluginManager {
             safe {
                 if (file.exists()) file.deleteRecursively()
             }
-            setKey(PLUGINS_KEY, plugins)
+            setKeyCommit(PLUGINS_KEY, plugins)
         }
     }
 

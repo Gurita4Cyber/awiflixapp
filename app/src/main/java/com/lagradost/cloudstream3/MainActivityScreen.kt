@@ -107,15 +107,57 @@ object MainActivityScreen : Screen {
         val prefs = remember {
             context.getSharedPreferences("awiflix_prefs", Context.MODE_PRIVATE)
         }
-        // 1 = disclaimer, 2 = donasi, 0 = selesai
+        // AwiFlix: dialog "Apa yang baru" sekali per versi setelah update.
+        // Instal baru (disclaimer belum pernah tampil) tidak ditampilkan,
+        // versi saat ini langsung ditandai sudah ditampilkan.
+        val currentVersion = BuildConfig.VERSION_NAME
+        val whatsNewPending = prefs.getBoolean("disclaimer_shown", false) &&
+            prefs.getString("whats_new_shown_version", null) != currentVersion
+        if (!prefs.getBoolean("disclaimer_shown", false)) {
+            prefs.edit().putString("whats_new_shown_version", currentVersion).apply()
+        }
+        // 1 = disclaimer, 2 = donasi, 3 = apa yang baru, 0 = selesai.
+        // Urutannya berurutan supaya tidak bertabrakan dengan popup lain;
+        // dialog force-update tetap di GithubView dan tidak diubah.
         var stage by remember {
             mutableIntStateOf(
                 when {
                     !prefs.getBoolean("disclaimer_shown", false) -> 1
                     !prefs.getBoolean("donation_shown", false) -> 2
+                    whatsNewPending -> 3
                     else -> 0
                 }
             )
+        }
+
+        if (stage == 3) {
+            AlertDialog(
+                properties = DialogProperties(usePlatformDefaultWidth = false),
+                containerColor = MaterialTheme.colorScheme.background,
+                onDismissRequest = {
+                    prefs.edit().putString("whats_new_shown_version", currentVersion).apply()
+                    stage = 0
+                },
+                title = { Text(text = "Apa yang baru di v$currentVersion") },
+                text = {
+                    Text(
+                        text = "1. Perbaikan bug aplikasi balik ke setup awal saat ganti " +
+                            "jaringan/VPN. Bahasa dan repository tidak hilang lagi.\n\n" +
+                            "2. Beranda kosong sekarang ada keterangan untuk pasang repository.\n\n" +
+                            "3. Pilihan Acak di beranda menampilkan konten dari repository acak.\n\n" +
+                            "4. Tombol Download Semua di layar repository, untuk mengunduh " +
+                            "semua ekstensi sekaligus."
+                    )
+                },
+                confirmButton = {
+                    WhiteButton(text = "OK", onClick = {
+                        prefs.edit().putString("whats_new_shown_version", currentVersion).apply()
+                        stage = 0
+                    })
+                },
+                dismissButton = {}
+            )
+            return
         }
 
         if (stage == 2) {
@@ -136,7 +178,7 @@ object MainActivityScreen : Screen {
                 confirmButton = {
                     WhiteButton(text = "Iya, Aku Kasih Kopi ☕", onClick = {
                         prefs.edit().putBoolean("donation_shown", true).apply()
-                        stage = 0
+                        stage = if (whatsNewPending) 3 else 0
                         context.startActivity(
                             Intent(Intent.ACTION_VIEW, Uri.parse("https://saweria.co/mangawi"))
                         )
@@ -145,7 +187,7 @@ object MainActivityScreen : Screen {
                 dismissButton = {
                     BlackButton(text = "Nanti Deh Ya", onClick = {
                         prefs.edit().putBoolean("donation_shown", true).apply()
-                        stage = 0
+                        stage = if (whatsNewPending) 3 else 0
                     })
                 }
             )
@@ -182,7 +224,11 @@ object MainActivityScreen : Screen {
             confirmButton = {
                 WhiteButton(text = "Saya Mengerti", onClick = {
                     prefs.edit().putBoolean("disclaimer_shown", true).apply()
-                    stage = if (prefs.getBoolean("donation_shown", false)) 0 else 2
+                    stage = when {
+                        !prefs.getBoolean("donation_shown", false) -> 2
+                        whatsNewPending -> 3
+                        else -> 0
+                    }
                 })
             },
             dismissButton = {}

@@ -37,6 +37,37 @@
                 android:id="@+id/tvtypes_chips_scroll"
                 layout="@layout/tvtypes_chips_scroll" />
         </FrameLayout>
+
+        <!-- AwiFlix: tombol Download Semua yang jelas terlihat -->
+        <LinearLayout
+            android:id="@+id/download_all_bar"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="?attr/primaryGrayBackground"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp"
+            android:paddingBottom="10dp">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/download_all_button"
+                style="@style/WhiteButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:minWidth="180dp"
+                android:text="@string/awiflix_download_all"
+                app:icon="@drawable/netflix_download" />
+
+            <TextView
+                android:id="@+id/download_all_progress"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:textColor="?attr/textColor"
+                android:visibility="gone"
+                tools:visibility="visible" />
+        </LinearLayout>
     </com.google.android.material.appbar.AppBarLayout>
 
     <androidx.recyclerview.widget.RecyclerView

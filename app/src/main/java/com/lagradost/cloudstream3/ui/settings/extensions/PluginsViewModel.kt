@@ -63,6 +63,10 @@ class PluginsViewModel : ViewModel() {
         private val repositoryCache: MutableMap<String, List<PluginWrapper>> = mutableMapOf()
         const val TAG = "PLG"
 
+        // AwiFlix: repository yang sedang di-download-semua, supaya tombol
+        // Download Semua aman ditekan berkali-kali (tidak dobel download).
+        private val downloadingRepositories = mutableSetOf<String>()
+
         private fun isDownloaded(
             context: Context,
             pluginName: String,
@@ -88,19 +92,43 @@ class PluginsViewModel : ViewModel() {
 
         /**
          * @param viewModel optional, updates the plugins livedata for that viewModel if included
+         * @param onProgress AwiFlix: dipanggil di main thread dengan
+         * (sudah selesai, total) selama download semua berjalan, dan sekali
+         * di akhir dengan (total, total). Hanya ekstensi yang belum terunduh
+         * yang diunduh; yang sudah terunduh tidak diunduh ulang.
          * */
-        fun downloadAll(activity: Activity?, repository: RepositoryData, viewModel: PluginsViewModel?) =
+        fun downloadAll(
+            activity: Activity?,
+            repository: RepositoryData,
+            viewModel: PluginsViewModel?,
+            onProgress: ((done: Int, total: Int) -> Unit)? = null
+        ) =
             ioSafe {
                 if (activity == null) return@ioSafe
+                // AwiFlix: anti dobel download untuk repository yang sama.
+                val alreadyRunning = synchronized(downloadingRepositories) {
+                    !downloadingRepositories.add(repository.url)
+                }
+                if (alreadyRunning) {
+                    main {
+                        showToast(R.string.awiflix_download_all_running, Toast.LENGTH_SHORT)
+                    }
+                    return@ioSafe
+                }
+                try {
                 val plugins = getPlugins(repository)
 
-                plugins.filter { pluginWrapper ->
+                val toDownload = plugins.filter { pluginWrapper ->
                     !isDownloaded(
                         activity,
                         pluginWrapper.plugin.internalName,
                         repository.url
                     )
-                }.also { list ->
+                }
+                val totalToDownload = toDownload.size
+                val doneCount = java.util.concurrent.atomic.AtomicInteger(0)
+                main { onProgress?.invoke(0, totalToDownload) }
+                toDownload.also { list ->
                     main {
                         showToast(
                             when {
@@ -131,7 +159,10 @@ class PluginsViewModel : ViewModel() {
                         metadata.internalName,
                         repo.url,
                         metadata.status != PROVIDER_STATUS_DOWN
-                    )
+                    ).also {
+                        val done = doneCount.incrementAndGet()
+                        main { onProgress?.invoke(done, totalToDownload) }
+                    }
                 }.main { list ->
                     if (list.any { it }) {
                         showToast(
@@ -145,6 +176,11 @@ class PluginsViewModel : ViewModel() {
                         viewModel?.updatePluginListPrivate(activity, listOf(repository))
                     } else if (list.isNotEmpty()) {
                         showToast(R.string.download_failed, Toast.LENGTH_SHORT)
+                    }
+                }
+                } finally {
+                    synchronized(downloadingRepositories) {
+                        downloadingRepositories.remove(repository.url)
                     }
                 }
             }

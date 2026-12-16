@@ -5,6 +5,7 @@ import android.view.View
 import androidx.core.view.isVisible
 import androidx.navigation.fragment.findNavController
 import com.lagradost.cloudstream3.APIHolder.apis
+import com.lagradost.cloudstream3.CloudStreamApp.Companion.setKeyCommit
 import com.lagradost.cloudstream3.MainActivity.Companion.afterRepositoryLoadedEvent
 import com.lagradost.cloudstream3.R
 import com.lagradost.cloudstream3.databinding.FragmentSetupExtensionsBinding
@@ -90,8 +91,12 @@ class SetupFragmentExtensions : BaseFragment<FragmentSetupExtensionsBinding>(
                         } else {
                             findNavController().navigate(R.id.action_navigation_setup_extensions_to_navigation_setup_media)
                         }
-                    else
+                    else {
+                        // AwiFlix: setup dianggap selesai permanen, jangan
+                        // lempar user ke setup lagi di pembukaan berikutnya.
+                        setKeyCommit(HAS_DONE_SETUP_KEY, true)
                         findNavController().navigate(R.id.navigation_home)
+                    }
                 }
 
                 prevBtt.setOnClickListener {

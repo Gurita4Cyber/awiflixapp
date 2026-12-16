@@ -854,6 +854,20 @@ class HomeFragment : BaseFragment<FragmentHomeBinding>(
                         homeMasterRecycler.isVisible = true
                         homeLoadingShimmer.stopShimmer()
 
+                        // AwiFlix: beranda kosong karena belum ada
+                        // ekstensi/repository -> tampilkan keterangan untuk
+                        // memasang repository, bukan layar hitam kosong.
+                        val hasContent = d.values.any { it.list.list.isNotEmpty() }
+                        val hasValidApis = context?.filterProviderByPreferredMedia()
+                            ?.isNotEmpty() == true
+                        homeEmptyExtensions.isVisible = !hasContent && !hasValidApis
+                        if (homeEmptyExtensions.isVisible) {
+                            homeMasterRecycler.isInvisible = true
+                            homeEmptyInstallRepository.setOnClickListener {
+                                activity.navigate(R.id.navigation_settings_extensions)
+                            }
+                        }
+
                         //home_loaded?.isVisible = true
                         if (toggleRandomButton) {
                             val distinct = d.values
@@ -889,6 +903,7 @@ class HomeFragment : BaseFragment<FragmentHomeBinding>(
 
                         homeLoading.isVisible = false
                         homeLoadingError.isVisible = true
+                        homeEmptyExtensions.isVisible = false
                         homeMasterRecycler.isInvisible = true
 
                         // Based on https://github.com/recloudstream/cloudstream/pull/1438
@@ -922,6 +937,7 @@ class HomeFragment : BaseFragment<FragmentHomeBinding>(
                         homeLoadingShimmer.startShimmer()
                         homeLoading.isVisible = true
                         homeLoadingError.isVisible = false
+                        homeEmptyExtensions.isVisible = false
                         homeMasterRecycler.isInvisible = true
                         (homeMasterRecycler.adapter as? ParentItemAdapter)?.apply {
                             submitList(null)

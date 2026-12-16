@@ -8,7 +8,7 @@ import androidx.core.content.edit
 import androidx.navigation.fragment.findNavController
 import androidx.preference.PreferenceManager
 import com.lagradost.cloudstream3.BuildConfig
-import com.lagradost.cloudstream3.CloudStreamApp.Companion.setKey
+import com.lagradost.cloudstream3.CloudStreamApp.Companion.setKeyCommit
 import com.lagradost.cloudstream3.CommonActivity
 import com.lagradost.cloudstream3.databinding.FragmentSetupLanguageBinding
 import com.lagradost.cloudstream3.mvvm.safe
@@ -69,6 +69,11 @@ class SetupFragmentLanguage : BaseFragment<FragmentSetupLanguageBinding>(
                 }
 
                 nextBtt.setOnClickListener {
+                    // AwiFlix: bahasa sudah dipilih, tandai setup selesai secara
+                    // permanen (commit) supaya layar ini tidak muncul lagi hanya
+                    // karena aplikasi tertutup di tengah alur setup, misalnya
+                    // saat user menyalakan/mematikan VPN.
+                    setKeyCommit(HAS_DONE_SETUP_KEY, true)
                     // If no plugins go to plugins page
                     val nextDestination = if (
                         PluginManager.getPluginsOnline().isEmpty()
@@ -84,7 +89,7 @@ class SetupFragmentLanguage : BaseFragment<FragmentSetupLanguageBinding>(
                 }
 
                 skipBtt.setOnClickListener {
-                    setKey(HAS_DONE_SETUP_KEY, true)
+                    setKeyCommit(HAS_DONE_SETUP_KEY, true)
                     findNavController().navigate(R.id.navigation_home)
                 }
             }

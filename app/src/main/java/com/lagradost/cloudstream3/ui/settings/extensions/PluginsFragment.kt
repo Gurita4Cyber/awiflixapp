@@ -6,7 +6,6 @@ import androidx.appcompat.widget.SearchView
 import androidx.core.view.isVisible
 import androidx.lifecycle.ViewModelProvider
 import com.lagradost.cloudstream3.AllLanguagesName
-import com.lagradost.cloudstream3.BuildConfig
 import com.lagradost.cloudstream3.R
 import com.lagradost.cloudstream3.TvType
 import com.lagradost.cloudstream3.databinding.FragmentPluginsBinding
@@ -177,6 +176,24 @@ class PluginsFragment : BaseFragment<FragmentPluginsBinding>(
             }
         }
 
+        // AwiFlix: tombol Download Semua yang jelas terlihat di atas daftar.
+        binding.downloadAllBar.isVisible = !isLocal
+        binding.downloadAllButton.setOnClickListener {
+            binding.downloadAllButton.isEnabled = false
+            binding.downloadAllProgress.isVisible = true
+            PluginsViewModel.downloadAll(activity, repositoryData, pluginViewModel) { done, total ->
+                // Callback berjalan di main thread.
+                binding.downloadAllProgress.text = when {
+                    total == 0 -> getString(R.string.batch_download_nothing_to_download_format, getString(R.string.plugin))
+                    done >= total -> getString(R.string.awiflix_download_all_done, done, total)
+                    else -> getString(R.string.awiflix_download_all_progress, done, total)
+                }
+                if (done >= total) {
+                    binding.downloadAllButton.isEnabled = true
+                }
+            }
+        }
+
         if (isLocal) {
             // No download button and no categories on local
             downloadAllButton?.isVisible = false
@@ -187,8 +204,8 @@ class PluginsFragment : BaseFragment<FragmentPluginsBinding>(
         } else {
             pluginViewModel.updatePluginList(context, listOf(repositoryData))
             binding.tvtypesChipsScroll.root.isVisible = true
-            // not needed for users but may be useful for devs
-            downloadAllButton?.isVisible = BuildConfig.DEBUG
+            // AwiFlix: Download Semua untuk semua user, bukan hanya build DEBUG.
+            downloadAllButton?.isVisible = true
 
             bindChips(
                 binding.tvtypesChipsScroll.tvtypesChips,

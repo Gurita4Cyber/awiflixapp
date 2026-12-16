@@ -28,6 +28,7 @@ import com.lagradost.cloudstream3.utils.DataStore.getKeys
 import com.lagradost.cloudstream3.utils.DataStore.removeKey
 import com.lagradost.cloudstream3.utils.DataStore.removeKeys
 import com.lagradost.cloudstream3.utils.DataStore.setKey
+import com.lagradost.cloudstream3.utils.DataStore.setKeyCommit
 import com.lagradost.cloudstream3.utils.ImageLoader.buildImageLoader
 import kotlinx.coroutines.runBlocking
 import java.io.File
@@ -134,6 +135,11 @@ class CloudStreamApp : Application(), SingletonImageLoader.Factory {
 
         fun <T> setKey(path: String, value: T) {
             context?.setKey(path, value)
+        }
+
+        /** AwiFlix: tulis sinkron untuk data kritis, lihat DataStore.setKeyCommit. */
+        fun <T> setKeyCommit(path: String, value: T) {
+            context?.setKeyCommit(path, value)
         }
 
         fun <T> setKey(folder: String, path: String, value: T) {

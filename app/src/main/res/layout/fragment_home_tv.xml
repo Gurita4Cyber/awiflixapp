@@ -125,6 +125,46 @@
             android:textColor="?attr/textColor" />
     </LinearLayout>
 
+    <!-- AwiFlix: keterangan saat beranda kosong karena belum ada ekstensi -->
+    <LinearLayout
+        android:id="@+id/home_empty_extensions"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
+        android:padding="24dp"
+        android:visibility="gone"
+        tools:visibility="gone">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:text="@string/awiflix_home_empty_title"
+            android:textColor="?attr/textColor"
+            android:textSize="20sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:gravity="center"
+            android:text="@string/awiflix_home_empty_description"
+            android:textColor="?attr/textColor" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/home_empty_install_repository"
+            style="@style/WhiteButton"
+            android:layout_width="wrap_content"
+            android:layout_gravity="center"
+            android:layout_marginTop="16dp"
+            android:minWidth="200dp"
+            android:text="@string/awiflix_home_empty_button"
+            app:icon="@drawable/netflix_download" />
+    </LinearLayout>
+
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/home_master_recycler"
         android:layout_width="match_parent"

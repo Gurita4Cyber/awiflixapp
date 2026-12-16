@@ -526,6 +526,14 @@
     <string name="no_plugins_found_error">No plugins found in repository</string>
     <string name="no_repository_found_error">Repository not found, check the URL and try VPN</string>
     <string name="batch_download">Batch download</string>
+    <!-- AwiFlix -->
+    <string name="awiflix_home_empty_title">Belum ada ekstensi terpasang</string>
+    <string name="awiflix_home_empty_description">Beranda masih kosong karena belum ada repository/ekstensi yang terpasang. Pasang repository dulu lewat menu Ekstensi, lalu unduh ekstensinya supaya film dan series muncul di sini.</string>
+    <string name="awiflix_home_empty_button">Pasang Repository</string>
+    <string name="awiflix_download_all">Download Semua</string>
+    <string name="awiflix_download_all_progress" formatted="true">Mengunduh %1$d dari %2$d ekstensi…</string>
+    <string name="awiflix_download_all_running">Download semua sedang berjalan, tunggu sampai selesai ya</string>
+    <string name="awiflix_download_all_done" formatted="true">Selesai: %1$d dari %2$d ekstensi terunduh</string>
     <string name="plugin_singular">plugin</string>
     <string name="plugin">plugins</string>
     <string name="delete_repository_plugins">This will also delete all repository plugins</string>

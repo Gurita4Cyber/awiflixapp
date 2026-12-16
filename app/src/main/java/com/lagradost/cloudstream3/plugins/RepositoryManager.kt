@@ -10,7 +10,7 @@ import androidx.annotation.WorkerThread
 import com.fasterxml.jackson.annotation.JsonProperty
 import com.lagradost.cloudstream3.CloudStreamApp.Companion.context
 import com.lagradost.cloudstream3.CloudStreamApp.Companion.getKey
-import com.lagradost.cloudstream3.CloudStreamApp.Companion.setKey
+import com.lagradost.cloudstream3.CloudStreamApp.Companion.setKeyCommit
 import com.lagradost.cloudstream3.R
 import com.lagradost.cloudstream3.amap
 import com.lagradost.cloudstream3.app
@@ -263,7 +263,7 @@ object RepositoryManager {
                 /** We want to keep the ordering here, as that is the addition order */
                 currentRepos[index] = repository
             }
-            setKey(REPOSITORIES_KEY, currentRepos)
+            setKeyCommit(REPOSITORIES_KEY, currentRepos)
             backupRepositories(currentRepos)
         }
     }
@@ -278,7 +278,7 @@ object RepositoryManager {
             val currentRepos = getKey<Array<RepositoryData>>(REPOSITORIES_KEY) ?: emptyArray()
             // No duplicates
             val newRepos = currentRepos.filter { it.url != repository.url }
-            setKey(REPOSITORIES_KEY, newRepos)
+            setKeyCommit(REPOSITORIES_KEY, newRepos)
             backupRepositories(newRepos.toTypedArray())
         }
 
@@ -376,7 +376,7 @@ object RepositoryManager {
                 .filter { it.url.isNotBlank() }
                 .distinctBy { it.url }
             if (restored.isNotEmpty()) {
-                setKey(REPOSITORIES_KEY, restored.toTypedArray())
+                setKeyCommit(REPOSITORIES_KEY, restored.toTypedArray())
             }
         }
     }

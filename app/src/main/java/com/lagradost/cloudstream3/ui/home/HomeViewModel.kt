@@ -522,15 +522,29 @@ class HomeViewModel : ViewModel() {
                 if (fromUI) DataStoreHelper.currentHomePage = noneApi.name
                 loadAndCancel(noneApi)
             } else if (preferredApiName == randomApi.name) {
-                // randomize the api, if none exist like if not loaded or not installed
-                // then use nothing
+                // AwiFlix: "Acak" menampilkan konten dari provider/repository
+                // acak yang terinstal dan punya halaman utama. Pilihan yang
+                // disimpan tetap "Random" (bukan nama provider hasil acakan)
+                // supaya setiap beranda dimuat ulang, providernya diacak lagi.
+                if (fromUI) DataStoreHelper.currentHomePage = randomApi.name
                 val validAPIs = context?.filterProviderByPreferredMedia()
                 if (validAPIs.isNullOrEmpty()) {
-                    loadAndCancel(noneApi)
+                    // Plugin mungkin masih dimuat di latar belakang; tampilkan
+                    // loading, bukan layar kosong. afterPluginsLoadedEvent
+                    // akan memuat ulang beranda begitu plugin siap. Kalau
+                    // memang belum ada ekstensi, beranda menampilkan
+                    // keterangan untuk memasang repository.
+                    if (!PluginManager.loadedOnlinePlugins && !PluginManager.isSafeMode() &&
+                        (PluginManager.getPluginsOnline().isNotEmpty() ||
+                            PluginManager.getPluginsLocal().isNotEmpty())
+                    ) {
+                        _page.postValue(Resource.Loading())
+                        _apiName.postValue(randomApi.name)
+                    } else {
+                        loadAndCancel(noneApi)
+                    }
                 } else {
-                    val apiRandom = validAPIs.random()
-                    loadAndCancel(apiRandom)
-                    if (fromUI) DataStoreHelper.currentHomePage = apiRandom.name
+                    loadAndCancel(validAPIs.random())
                 }
             } else if (api == null) {
                 // API is not found aka not loaded or removed, post the loading

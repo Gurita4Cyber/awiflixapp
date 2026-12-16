@@ -180,6 +180,24 @@ object DataStore {
         }
     }
 
+    /**
+     * AwiFlix: sama seperti setKey, tapi menulis sinkron (commit) ke disk.
+     * Dipakai untuk data kritis (status setup, daftar repository, daftar
+     * plugin) supaya tidak hilang kalau proses aplikasi mati mendadak,
+     * misalnya saat user menyalakan/mematikan VPN atau aplikasi ditutup
+     * paksa sesaat setelah setting diubah. setKey biasa memakai apply()
+     * yang asinkron dan bisa kehilangan tulisan terakhir.
+     */
+    fun <T> Context.setKeyCommit(path: String, value: T) {
+        try {
+            getSharedPrefs().edit(commit = true) {
+                putString(path, value?.toJsonLiteral())
+            }
+        } catch (e: Exception) {
+            logError(e)
+        }
+    }
+
     fun <T : Any> Context.getKey(path: String, valueType: Class<T>): T? {
         return try {
             val json: String = getSharedPrefs().getString(path, null) ?: return null

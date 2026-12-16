@@ -87,6 +87,7 @@ import com.lagradost.cloudstream3.mvvm.observe
 import com.lagradost.cloudstream3.mvvm.observeNullable
 import com.lagradost.cloudstream3.network.initClient
 import com.lagradost.cloudstream3.plugins.PluginManager
+import com.lagradost.cloudstream3.plugins.RepositoryManager
 import com.lagradost.cloudstream3.plugins.PluginManager.___DO_NOT_CALL_FROM_A_PLUGIN_loadAllOnlinePlugins
 import com.lagradost.cloudstream3.plugins.PluginManager.loadSinglePlugin
 import com.lagradost.cloudstream3.receivers.VideoDownloadRestartReceiver
@@ -124,7 +125,6 @@ import com.lagradost.cloudstream3.ui.settings.Globals.isLayout
 import com.lagradost.cloudstream3.ui.settings.Globals.updateTv
 import com.lagradost.cloudstream3.ui.settings.SettingsGeneral
 import com.lagradost.cloudstream3.ui.setup.HAS_DONE_SETUP_KEY
-import com.lagradost.cloudstream3.ui.setup.SetupFragmentExtensions
 import com.lagradost.cloudstream3.utils.ApkInstaller
 import com.lagradost.cloudstream3.utils.AppContextUtils.getApiDubstatusSettings
 import com.lagradost.cloudstream3.utils.AppContextUtils.html
@@ -152,6 +152,7 @@ import com.lagradost.cloudstream3.utils.Coroutines.ioSafe
 import com.lagradost.cloudstream3.utils.Coroutines.main
 import com.lagradost.cloudstream3.utils.DataStore.getKey
 import com.lagradost.cloudstream3.utils.DataStore.setKey
+import com.lagradost.cloudstream3.utils.DataStore.setKeyCommit
 import com.lagradost.cloudstream3.utils.DataStoreHelper
 import com.lagradost.cloudstream3.utils.DataStoreHelper.accounts
 import com.lagradost.cloudstream3.utils.DataStoreHelper.migrateResumeWatching
@@ -2033,17 +2034,36 @@ class MainActivity : AppCompatActivity(), ColorPickerDialogListener, BiometricCa
         }
 
         try {
-            if (getKey<Boolean>(HAS_DONE_SETUP_KEY, false) != true) {
-                navController.navigate(R.id.navigation_setup_language)
-                // If no plugins bring up extensions screen
-            } else if (PluginManager.getPluginsOnline().isEmpty()
-                && PluginManager.getPluginsLocal().isEmpty()
-//                && PREBUILT_REPOSITORIES.isNotEmpty()
+            // AwiFlix: ganti jaringan/VPN tidak boleh membuat aplikasi terasa
+            // reset ke setup awal. Layar setup bahasa hanya untuk pengguna
+            // yang benar-benar baru (belum selesai setup DAN belum punya
+            // repository/plugin sama sekali). Kalau repository sudah ada tapi
+            // plugin belum terunduh/termuat (mis. unduhan gagal karena
+            // jaringan berubah), unduh ulang otomatis di latar belakang dan
+            // tetap di beranda, jangan lempar user ke setup dari awal.
+            RepositoryManager.restoreRepositoriesIfEmpty()
+            val hasRepositories = RepositoryManager.getRepositories().isNotEmpty() ||
+                RepositoryManager.PREBUILT_REPOSITORIES.isNotEmpty()
+            val hasPlugins = PluginManager.getPluginsOnline().isNotEmpty() ||
+                PluginManager.getPluginsLocal().isNotEmpty()
+            if (getKey<Boolean>(HAS_DONE_SETUP_KEY, false) != true &&
+                !hasRepositories && !hasPlugins
             ) {
-                navController.navigate(
-                    R.id.navigation_setup_extensions,
-                    SetupFragmentExtensions.newInstance(false)
-                )
+                navController.navigate(R.id.navigation_setup_language)
+            } else {
+                // Sudah pernah setup / sudah punya repository: kunci statusnya
+                // secara permanen supaya tidak balik ke setup lagi.
+                if (getKey<Boolean>(HAS_DONE_SETUP_KEY, false) != true) {
+                    setKeyCommit(HAS_DONE_SETUP_KEY, true)
+                }
+                if (hasRepositories && !hasPlugins) {
+                    ioSafe {
+                        PluginManager.___DO_NOT_CALL_FROM_A_PLUGIN_downloadNotExistingPluginsAndLoad(
+                            this@MainActivity,
+                            AutoDownloadMode.All
+                        )
+                    }
+                }
             }
         } catch (e: Exception) {
             logError(e)

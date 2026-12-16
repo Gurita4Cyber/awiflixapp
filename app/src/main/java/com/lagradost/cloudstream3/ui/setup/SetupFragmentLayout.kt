@@ -6,7 +6,7 @@ import android.widget.ArrayAdapter
 import androidx.core.content.edit
 import androidx.navigation.fragment.findNavController
 import androidx.preference.PreferenceManager
-import com.lagradost.cloudstream3.CloudStreamApp.Companion.setKey
+import com.lagradost.cloudstream3.CloudStreamApp.Companion.setKeyCommit
 import com.lagradost.cloudstream3.R
 import com.lagradost.cloudstream3.databinding.FragmentSetupLayoutBinding
 import com.lagradost.cloudstream3.mvvm.safe
@@ -52,7 +52,7 @@ class SetupFragmentLayout : BaseFragment<FragmentSetupLayoutBinding>(
                 }
 
                 nextBtt.setOnClickListener {
-                    setKey(HAS_DONE_SETUP_KEY, true)
+                    setKeyCommit(HAS_DONE_SETUP_KEY, true)
                     findNavController().navigate(R.id.navigation_home)
                 }
 
