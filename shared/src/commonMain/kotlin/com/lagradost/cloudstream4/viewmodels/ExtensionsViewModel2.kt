@@ -32,10 +32,14 @@ import kotlinx.collections.immutable.puttingAll
 import kotlinx.collections.immutable.toPersistentMap
 import kotlinx.collections.immutable.toPersistentSet
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.withPermit
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.uuid.Uuid
 
@@ -371,11 +375,22 @@ data class ExtensionsState(
     val addDialog: AddRepositoryDialog? = null,
     val searchPlugins: Boolean = false,
     val updateAllPluginsDialog: PluginsUpdatingDialog? = null,
+    val downloadAllProgress: DownloadAllProgress? = null,
 ) {
     val derivedRepositoryState: DerivedRepositoryState =
         pluginFilter.repository?.let(plugins.state.repositories::get)
             ?: plugins.state.sumOfRepositories
 }
+
+/** AwiFlix: progres tombol Download Semua di layar detail repository. */
+@Immutable
+data class DownloadAllProgress(
+    val repository: Uuid,
+    val done: Int = 0,
+    val succeeded: Int = 0,
+    val total: Int = 0,
+    val running: Boolean = false,
+)
 
 @Immutable
 data class PluginsUpdatingDialog(
@@ -432,6 +447,9 @@ sealed class ExtensionsAction {
     data class DeletePluginsInRepository(val uuid: Uuid) : ExtensionsAction()
     data class DeletePlugin(val uuid: Uuid) : ExtensionsAction()
     data class DownloadPlugin(val uuid: Uuid) : ExtensionsAction()
+
+    /** AwiFlix: unduh semua ekstensi yang belum terunduh di satu repository. */
+    data class DownloadAllPluginsInRepository(val uuid: Uuid) : ExtensionsAction()
 
     //data class DownloadRepository(val repository: RepositoryInfo) : ExtensionsAction()
     data class DownloadRepositoryWithDialog(val url: String) : ExtensionsAction()
@@ -634,6 +652,14 @@ class ExtensionsViewModel2(
                     downloadDispatcher.launch(plugin.uuid) {
                         downloadPlugin(plugin)
                     }
+                }
+            }
+
+            is ExtensionsAction.DownloadAllPluginsInRepository -> {
+                // Anti-dobel: satu proses Download Semua saja dalam satu waktu.
+                if (state.value.downloadAllProgress?.running == true) return
+                viewModelScope.launch {
+                    downloadAllPluginsInRepository(action.uuid)
                 }
             }
 
@@ -919,6 +945,67 @@ class ExtensionsViewModel2(
                     )
                 )
             }
+        }
+    }
+
+    /**
+     * AwiFlix: Download Semua untuk layar detail repository (ExtensionsScreen).
+     * Memakai jalur unduh yang sama dengan tombol unduh per item di layar ini
+     * ([downloadPlugin]) supaya ikon per item dan ringkasan bawah ikut
+     * ter-update. Hanya ekstensi yang belum terunduh yang diunduh.
+     */
+    private suspend fun downloadAllPluginsInRepository(repositoryUuid: Uuid) {
+        val toDownload = state.value.plugins.data.values.filter { plugin ->
+            plugin.repository == repositoryUuid &&
+                plugin.downloadLocation == null &&
+                plugin.source != null &&
+                plugin.status !is PluginStatus.Downloading
+        }
+        val total = toDownload.size
+        updateState {
+            copy(
+                downloadAllProgress = DownloadAllProgress(
+                    repository = repositoryUuid,
+                    done = 0,
+                    succeeded = 0,
+                    total = total,
+                    running = total > 0,
+                )
+            )
+        }
+        if (total == 0) return
+
+        val progressMutex = Mutex()
+        var done = 0
+        var succeeded = 0
+        // Batasi unduhan paralel supaya repository besar (ratusan ekstensi)
+        // tidak membanjiri jaringan/perangkat.
+        val semaphore = Semaphore(6)
+        coroutineScope {
+            toDownload.map { plugin ->
+                launch {
+                    val isSuccess = semaphore.withPermit {
+                        downloadPlugin(plugin)
+                    }
+                    progressMutex.withLock {
+                        done += 1
+                        if (isSuccess) succeeded += 1
+                        val currentDone = done
+                        val currentSucceeded = succeeded
+                        updateState {
+                            copy(
+                                downloadAllProgress = DownloadAllProgress(
+                                    repository = repositoryUuid,
+                                    done = currentDone,
+                                    succeeded = currentSucceeded,
+                                    total = total,
+                                    running = currentDone < total,
+                                )
+                            )
+                        }
+                    }
+                }
+            }.joinAll()
         }
     }
 

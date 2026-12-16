@@ -534,6 +534,7 @@
     <string name="awiflix_download_all_progress" formatted="true">Mengunduh %1$d dari %2$d ekstensi…</string>
     <string name="awiflix_download_all_running">Download semua sedang berjalan, tunggu sampai selesai ya</string>
     <string name="awiflix_download_all_done" formatted="true">Selesai: %1$d dari %2$d ekstensi terunduh</string>
+    <string name="awiflix_download_all_remaining" formatted="true">%1$d ekstensi belum terunduh</string>
     <string name="plugin_singular">plugin</string>
     <string name="plugin">plugins</string>
     <string name="delete_repository_plugins">This will also delete all repository plugins</string>

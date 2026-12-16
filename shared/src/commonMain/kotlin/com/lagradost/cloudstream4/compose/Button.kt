@@ -31,13 +31,15 @@ import org.jetbrains.compose.resources.painterResource
 fun WhiteButton(
     text: String,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
     onClick: () -> Unit,
 ) {
     BaseButton(
         text = text,
         onClick = onClick,
         buttonColors = Colors.whiteButton,
-        modifier = modifier
+        modifier = modifier,
+        enabled = enabled
     )
 }
 
@@ -79,11 +81,13 @@ fun WhiteIconButton(
 fun BaseButton(
     text: String, onClick: () -> Unit, buttonColors: ButtonColors,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
 ) {
     var hasFocus by remember { mutableStateOf(false) }
     val canHaveFocus = LocalFocusOutlineDefault.current
     Button(
         onClick = onClick,
+        enabled = enabled,
         colors = buttonColors,
         modifier = modifier.onFocusChanged { newFocus ->
             hasFocus = canHaveFocus && newFocus.hasFocus

@@ -151,6 +151,7 @@ import com.lagradost.cloudstream4.viewmodels.ExtensionsAction.CancelPluginsUpdat
 import com.lagradost.cloudstream4.viewmodels.ExtensionsAction.ClearPluginSearch
 import com.lagradost.cloudstream4.viewmodels.ExtensionsAction.DeletePlugin
 import com.lagradost.cloudstream4.viewmodels.ExtensionsAction.DeleteRepository
+import com.lagradost.cloudstream4.viewmodels.ExtensionsAction.DownloadAllPluginsInRepository
 import com.lagradost.cloudstream4.viewmodels.ExtensionsAction.DownloadPlugin
 import com.lagradost.cloudstream4.viewmodels.ExtensionsAction.DownloadRepositoryWithDialog
 import com.lagradost.cloudstream4.viewmodels.ExtensionsAction.FilterByInverseLanguages
@@ -720,6 +721,22 @@ object ExtensionsScreen : Screen {
                     )
                 }
 
+                // AwiFlix: tombol Download Semua di layar detail repository,
+                // tepat di bawah chip kategori dan di atas daftar ekstensi.
+                // Layar ini (ExtensionsScreen Compose) adalah layar yang dibuka
+                // user dari menu Ekstensi; bar di fragment_plugins.xml hanya
+                // tampil di layar lama PluginsFragment.
+                val detailRepository = state.pluginFilter.repository
+                if (detailRepository != null) {
+                    item(key = "download_all") {
+                        DownloadAllBar(
+                            state = state,
+                            repositoryUuid = detailRepository,
+                            onAction = onAction
+                        )
+                    }
+                }
+
                 items(items = state.plugins.sorted, key = { uuid -> uuid }) { uuid ->
                     val plugin = state.plugins[uuid]!!
                     val isHighlighted = uuid == highLight
@@ -861,6 +878,82 @@ object ExtensionsScreen : Screen {
                         )
                     }
                 }
+            }
+        }
+    }
+
+    /** AwiFlix: bar tombol Download Semua + teks progres di detail repository. */
+    @Composable
+    fun DownloadAllBar(
+        state: ExtensionsState,
+        repositoryUuid: Uuid,
+        onAction: (ExtensionsAction) -> Unit
+    ) {
+        val progress = state.downloadAllProgress
+            ?.takeIf { it.repository == repositoryUuid }
+        val running = progress?.running == true
+        val notDownloaded =
+            state.plugins.state.repositories[repositoryUuid]?.notDownloaded ?: 0
+
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(
+                    horizontal = MaterialTheme.padding.medium,
+                    vertical = MaterialTheme.padding.small
+                )
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.medium)
+            ) {
+                WhiteButton(
+                    text = stringResource(R.string.awiflix_download_all),
+                    enabled = !running,
+                    onClick = {
+                        onAction(DownloadAllPluginsInRepository(repositoryUuid))
+                    }
+                )
+                Text(
+                    text = when {
+                        progress == null && notDownloaded > 0 -> stringResource(
+                            R.string.awiflix_download_all_remaining,
+                            notDownloaded
+                        )
+
+                        progress == null -> stringResource(
+                            R.string.batch_download_nothing_to_download_format,
+                            stringResource(R.string.plugin)
+                        )
+
+                        progress.total == 0 -> stringResource(
+                            R.string.batch_download_nothing_to_download_format,
+                            stringResource(R.string.plugin)
+                        )
+
+                        running -> stringResource(
+                            R.string.awiflix_download_all_progress,
+                            progress.done,
+                            progress.total
+                        )
+
+                        else -> stringResource(
+                            R.string.awiflix_download_all_done,
+                            progress.succeeded,
+                            progress.total
+                        )
+                    },
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
+            if (running && progress != null && progress.total > 0) {
+                Spacer(modifier = Modifier.height(MaterialTheme.padding.small))
+                LinearProgressIndicator(
+                    progress = { progress.done.toFloat() / progress.total.toFloat() },
+                    modifier = Modifier.fillMaxWidth(),
+                    color = MaterialTheme.colorScheme.onBackground,
+                    trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                )
             }
         }
     }
